@@ -160,7 +160,7 @@ def main():
             for d in dirs:
                 ms = d['m']; day_n = sum(1 for x in ms if 360 <= x < 1200)
                 hvz = [v for v in (gap_median(ms, 360, 540), gap_median(ms, 900, 1140)) if v]
-                lines.append([short, kd, d['hs'][0] + (' u. a.' if len(d['hs']) > 1 else ''), day_n, round(min(hvz)) if hvz else None, round(840 / day_n, 1) if day_n else None, min(ms) if ms else None, max(ms) if ms else None])
+                lines.append([short, kd, d['hs'][0] + (' u. a.' if len(d['hs']) > 1 else ''), day_n, round(min(hvz)) if hvz else None, round(840 / day_n, 1) if day_n else None, min(ms) if ms else None, max(ms) if ms else None, sorted(set(ms))])
         best = {}
         for l in lines:  # dieselbe Linie aus zwei Paketen (Nah-/Regionalverkehr) nur einmal
             k = (l[0], l[1], l[2])
@@ -171,7 +171,7 @@ def main():
     os.makedirs(out + '/t', exist_ok=True); n = 0
     for (iy, ix), st in tiles.items():
         with open(f'{out}/t/{iy}_{ix}.json', 'w', encoding='utf-8') as fh: json.dump(list(st.values()), fh, ensure_ascii=False, separators=(',', ':')); n += len(st)
-    meta = {'stand': datetime.date.today().isoformat(), 'stichtag': day.isoformat(), 'kachel': TILE, 'haltestellen': n, 'felder': ['linie', 'art', 'richtung', 'abfahrten_6_20', 'takt_hvz_min', 'takt_mittel_6_20_min', 'erste_min', 'letzte_min'],
+    meta = {'stand': datetime.date.today().isoformat(), 'stichtag': day.isoformat(), 'kachel': TILE, 'haltestellen': n, 'felder': ['linie', 'art', 'richtung', 'abfahrten_6_20', 'takt_hvz_min', 'takt_mittel_6_20_min', 'erste_min', 'letzte_min', 'abfahrten_min'],
             'quelle': 'Fahrplandaten: DELFI e.V. (www.delfi.de) über gtfs.de, Lizenz CC BY 4.0; aufbereitet von BAS Tools (BAS Geo).'}
     with open(out + '/meta.json', 'w', encoding='utf-8') as fh: json.dump(meta, fh, ensure_ascii=False, indent=1)
     print(f'{n} Haltestellen in {len(tiles)} Kacheln', flush=True)
