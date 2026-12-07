@@ -115,8 +115,9 @@ def process(zpath, day, P, tag):
         rid, hs = tinfo[ti]; ls = last_stop[ti]; end = stops.get(ls)
         if not hs and end: hs = end[0]
         nx = stops.get(nxt.get(i)) or end
-        P['agg'][(gk, tag + rid)].append((E_m[i], hs, nx[1] if nx else la, nx[2] if nx else lo))
-        if (tag + rid) not in P['routes']: P['routes'][tag + rid] = routes[rid]
+        rk = tag + routes[rid][0] + '|' + routes[rid][1]  # gleiche Linie mit mehreren route_ids zusammenfassen
+        P['agg'][(gk, rk)].append((E_m[i], hs, nx[1] if nx else la, nx[2] if nx else lo))
+        if rk not in P['routes']: P['routes'][rk] = routes[rid]
     z.close()
 
 def main():
@@ -160,6 +161,11 @@ def main():
                 ms = d['m']; day_n = sum(1 for x in ms if 360 <= x < 1200)
                 hvz = [v for v in (gap_median(ms, 360, 540), gap_median(ms, 900, 1140)) if v]
                 lines.append([short, kd, d['hs'][0] + (' u. a.' if len(d['hs']) > 1 else ''), day_n, round(min(hvz)) if hvz else None, round(840 / day_n, 1) if day_n else None, min(ms) if ms else None, max(ms) if ms else None])
+        best = {}
+        for l in lines:  # dieselbe Linie aus zwei Paketen (Nah-/Regionalverkehr) nur einmal
+            k = (l[0], l[1], l[2])
+            if k not in best or (l[3] or 0) > (best[k][3] or 0): best[k] = l
+        lines = list(best.values())
         lines.sort(key=lambda l: (['sbahn', 'bahn', 'fern', 'ubahn', 'tram', 'bus', 'faehre'].index(l[1]) if l[1] in ['sbahn', 'bahn', 'fern', 'ubahn', 'tram', 'bus', 'faehre'] else 9, l[0], l[2]))
         tiles[(math.floor(la / TILE), math.floor(lo / TILE))][f'{la:.5f},{lo:.5f}'] = {'n': gr['n'], 'y': round(la, 6), 'x': round(lo, 6), 'l': lines}
     os.makedirs(out + '/t', exist_ok=True); n = 0
