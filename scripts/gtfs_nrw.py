@@ -103,6 +103,9 @@ def process(zpath, day, P, tag):
             E_t.append(ti); E_m.append(m); E_q.append(q); E_k.append(k)
     print(f'{tag}: {len(E_t)} Halte in NRW', flush=True)
     stopkey = P['stopkey']; gkc = {}
+    order = sorted(range(len(E_t)), key=lambda i: (E_t[i], E_q[i])); nxt = {}  # nächster Halt derselben Fahrt = Fahrtrichtung
+    for a_, b_ in zip(order, order[1:]):
+        if E_t[a_] == E_t[b_]: nxt[a_] = E_s[E_k[b_]]
     for i in range(len(E_t)):
         ti = E_t[i]
         if E_q[i] == last_seq[ti]: continue  # nur Ankunft am Endpunkt
@@ -111,7 +114,8 @@ def process(zpath, day, P, tag):
         if gk is None: gk = gkc[sid] = stopkey(tag, sid, par, n, la, lo, stops)
         rid, hs = tinfo[ti]; ls = last_stop[ti]; end = stops.get(ls)
         if not hs and end: hs = end[0]
-        P['agg'][(gk, tag + rid)].append((E_m[i], hs, end[1] if end else la, end[2] if end else lo))
+        nx = stops.get(nxt.get(i)) or end
+        P['agg'][(gk, tag + rid)].append((E_m[i], hs, nx[1] if nx else la, nx[2] if nx else lo))
         if (tag + rid) not in P['routes']: P['routes'][tag + rid] = routes[rid]
     z.close()
 
@@ -138,7 +142,11 @@ def main():
         for rk, evs in lst:
             short, kd = P['routes'][rk]
             hs_cnt = defaultdict(int); hs_b = {}
-            for m, hs, ela, elo in evs: hs_cnt[hs] += 1; hs_b.setdefault(hs, bearing(la, lo, ela, elo) if (abs(ela - la) + abs(elo - lo)) > 1e-4 else None)
+            hs_v = defaultdict(lambda: [0.0, 0.0])
+            for m, hs, ela, elo in evs:
+                hs_cnt[hs] += 1
+                if (abs(ela - la) + abs(elo - lo)) > 1e-5: bb = math.radians(bearing(la, lo, ela, elo)); hs_v[hs][0] += math.sin(bb); hs_v[hs][1] += math.cos(bb)
+            for hs in hs_cnt: v = hs_v.get(hs); hs_b[hs] = (math.degrees(math.atan2(v[0], v[1])) + 360) % 360 if v and (v[0] or v[1]) else None
             order = sorted(hs_cnt, key=lambda h: -hs_cnt[h]); dirs = []
             for h in order:
                 b = hs_b[h]
