@@ -29,6 +29,14 @@ jobs:
           python scripts/gtfs_nrw.py gtfs/nv_free.zip,gtfs/rv_free.zip,gtfs/fv_free.zip "" out
           cp index.html out/
           du -sh out; ls out/t | wc -l
+      - name: KOSTRA-DWD-2020 laden und aufbereiten (DWD Climate Data Center)
+        run: |
+          mkdir -p kostra
+          B=https://opendata.dwd.de/climate_environment/CDC/grids_germany/return_periods/precipitation/KOSTRA/KOSTRA_DWD_2020
+          for d in 00005 00010 00015 00020 00030 00045 00060 00090 00120 00180 00240 00360 00540 00720 01080 01440 02880 04320 05760 07200 08640 10080; do curl -fsSL --retry 3 -o kostra/StatRR_KOSTRA-DWD-2020_D$d.csv.zip $B/tab/StatRR_KOSTRA-DWD-2020_D$d.csv.zip; done
+          curl -fsSL --retry 3 -o kostra/GIS_KOSTRA-DWD-2020_D00005.zip $B/gis/GIS_KOSTRA-DWD-2020_D00005.zip
+          pip -q install pyshp pyproj
+          python scripts/kostra.py kostra out
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out
